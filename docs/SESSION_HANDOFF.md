@@ -67,13 +67,24 @@
 - [ ] Windows + Linux 双平台编译验证
 - [ ] 单元测试
 
+### 优先事项：参考 Metasploit + Nmap/Zenmap
+**下个会话第一件事**：分析这两个框架然后更新白皮书。
+
+| 项目 | 路径 | 参考重点 |
+|------|------|---------|
+| Metasploit | `C:\Users\asus\metasploit-framework` | 模块分类体系（exploit/auxiliary/post/payload）、插件加载机制、session 管理、multi-handler 架构 |
+| Nmap/Zenmap | `C:\cygwin64\opt\nmap-7.97-cygport\zenmap` | 扫描引擎架构、NSE 脚本系统、GUI 与引擎解耦、结果可视化 |
+
+HoloFlux 的 10 类插件分类可能需要参考 Metasploit 调整（它们用了几十年验证过的分类）。Zenmap 的 GUI 架构可以参考做 HoloFlux Web UI。
+
 ### 敏捷开发建议
 参考 ppm-engine 的做法：一个会话里从 4 格式做到 15 格式。
 1. 先写骨架 ✅（已完成）
-2. 开 6-8 个并行 Agent 各写一组插件
-3. 整合到主分支
-4. 按 CLAUDE.md 16 项自检清单验证
-5. 循环迭代
+2. **分析 Metasploit + Zenmap 优化设计**（下个会话优先）
+3. 开 6-8 个并行 Agent 各写一组插件
+4. 整合到主分支
+5. 按 CLAUDE.md 16 项自检清单验证
+6. 循环迭代
 
 ---
 
