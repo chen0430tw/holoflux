@@ -83,6 +83,55 @@ bridge/       外部工具桥接（obmaster/ppm/sliver/hidrs/hce/exms/tree_diagr
 15. [ ] 法律声明文件存在
 16. [ ] git commit 格式正确 (feat/fix/perf/docs/refactor/test/build)
 
+## 已知反模式（HIDRS 项目血泪教训，必读）
+
+### 反模式 1: 调研-实现脱节
+**现象**：花时间调研论文/源码，但写出的代码完全没体现调研内容。注释里满是架构图和参考文献，实现是 stub。
+**本项目特别危险**：数学模型文档定义了全数、指向数、HDCT、SOSA、ET-WCN 等公式。如果 Engine 实现只是 `return []`，那就是这个反模式。
+**预防**：Engine 代码必须有真实的数学计算。如果 profiler.go 定义了 HoloNumber，engines/sosa.go 就必须真的用 SparseMarkov 做状态推进，不能只 return mock data。
+
+### 反模式 2: 偷懒实现（6 种形态）
+1. `logger.Info("执行了XXX")` 冒充实现
+2. `return Result{}` 空壳
+3. `panic("not implemented")` 占位永远不填
+4. Mock 作为默认路径（`useMock=true` 没有 `false` 分支）
+5. `time.Sleep()` 冒充处理
+6. 硬编码假数据
+
+**检测命令**：
+```bash
+# Go 版本
+grep -rn 'return Result{}' plugins/
+grep -rn 'panic.*not impl' .
+grep -rn 'time.Sleep' plugins/ | grep -v test
+grep -rn 'TODO\|FIXME\|HACK' core/ engines/
+```
+
+### 反模式 3: 虚假修复
+**现象**：插件代码写好了但调用链断裂——Plugin 注册了但 init() 没被执行，Execute() 参数名和 TaskData 不匹配，Bridge 实现了但没人调用。
+**检测**：写完任何功能后，从 `cmd/implant/main.go` 开始追踪完整路径到目标插件。
+
+### 反模式 4: 先入为主
+**现象**：看到全数就说"不过是向量"，看到 SOSA 就说"不过是 Markov 链"。
+**本项目规则**：这些数学组件来自用户的原创研究。不评价其学术价值，只确保代码正确实现了公式。
+
+## 自检清单补充说明
+
+第 13 项（调研-实现一致性）的具体操作：
+```bash
+# 如果白皮书声称有 QCU 坍缩，验证代码路径：
+grep -rn "QCU\|Collapse\|qcu" engines/
+# 应该找到真实的坍缩算法，不是 TODO
+
+# 如果声称有 HDCT 压缩，验证：
+grep -rn "Compress\|HDCT\|gamma" core/profiler.go
+# 应该找到能量守恒的归一化因子
+
+# 如果声称有反心跳检测，验证：
+grep -rn "jitter\|0.15" core/beacon.go
+# 应该找到 jitter > 0.15 的强制约束
+```
+
 ## 文档
 - docs/whitepaper.md — 技术白皮书 v0.2
 - docs/attack_chain_model.md — 数学模型（附录 A-G）
