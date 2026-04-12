@@ -58,8 +58,16 @@
 - [x] CLAUDE.md + Agent 开发指南
 - [x] Go module 初始化 + 目录结构
 
+### 未完成项：ObMaster nuke-driver 修复
+**状态**：NtUnloadDriver 返回 SUCCESS 但 MmUnloadSystemImage 没执行（文件仍锁，无法重新加载驱动）。
+**详细记录**：`D:\ObMaster\docs\lwclient64_analysis.md` — "nuke-driver v2 测试结果" 章节
+**根因**：DeviceObject 引用计数减到 1 但没触发 IopDeleteDevice → MmUnloadSystemImage 被跳过
+**正确方向**：nuke-driver 应在清理回调后加入 PnP remove 步骤（`/pnp-remove` 已实现并验证）
+**下个会话操作**：读 `D:\ObMaster\docs\lwclient64_analysis.md` + `D:\ObMaster\docs\FIELD_GUIDE.md` 的 nuke-driver 章节
+
 ### 下一步（Phase 1）
-- [ ] 创建 GitHub 仓库并推送
+- [ ] **修 ObMaster nuke-driver**（加 PnP remove 步骤）— 最高优先级
+- [x] 创建 GitHub 仓库并推送
 - [ ] 实现 HTTP transport（第一个通信协议）
 - [ ] 实现 server 控制端（接收心跳 + 下发任务）
 - [ ] 实现 3 个基础插件（processes + network + files）
