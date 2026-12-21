@@ -103,6 +103,9 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer) error {
 	if len(args) > 0 && args[0] == "spider" {
 		return runSpider(args[1:], stdout, stderr)
 	}
+	if len(args) > 0 && args[0] == "life" {
+		return runLife(args[1:], stdout, stderr)
+	}
 	flags := flag.NewFlagSet("defense-sim", flag.ContinueOnError)
 	flags.SetOutput(stderr)
 	input := flags.String("input", "", "synthetic JSON event array file, or - for stdin")
