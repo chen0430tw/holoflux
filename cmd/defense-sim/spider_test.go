@@ -4,6 +4,9 @@ import (
 	"bytes"
 	"encoding/json"
 	"io"
+	"os"
+	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -46,5 +49,43 @@ func TestSpiderComparison(t *testing.T) {
 				t.Fatalf("counts=%v reviewed=%t isolated=%t", counts, reviewed, isolated)
 			}
 		})
+	}
+}
+
+func TestSpiderBatch(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "synthetic.json")
+	topology := `{"seed":"entry","isolate":"gate","links":{"entry":["gate"],"gate":["downstream"],"idle":[]}}`
+	if err := os.WriteFile(path, []byte(topology), 0600); err != nil {
+		t.Fatal(err)
+	}
+	var out bytes.Buffer
+	args := []string{"spider", "-topology", path, "-rounds", "1,2,9", "-summary"}
+	if err := run(args, nil, &out, io.Discard); err != nil {
+		t.Fatal(err)
+	}
+	var got spiderReport
+	if err := json.Unmarshal(out.Bytes(), &got); err != nil {
+		t.Fatal(err)
+	}
+	want := []spiderResult{{1, 1, 2, true}, {2, 2, 1, true}, {9, 3, 0, false}}
+	if got.Baseline != 3 || got.Nodes != 4 || len(got.Results) != len(want) {
+		t.Fatalf("unexpected report: %+v", got)
+	}
+	for i, result := range got.Results {
+		if result != want[i] {
+			t.Fatalf("result %d = %+v, want %+v", i, result, want[i])
+		}
+	}
+}
+
+func TestSpiderRejectsInvalidTopology(t *testing.T) {
+	for _, input := range []string{
+		`{"seed":"entry","isolate":"missing","links":{}}`,
+		`{"seed":"","isolate":"gate","links":{"gate":[]}}`,
+		`{"seed":"entry","isolate":"entry","links":{}} {}`,
+	} {
+		if _, err := readSpiderTopology(strings.NewReader(input)); err == nil {
+			t.Fatalf("accepted invalid topology %s", input)
+		}
 	}
 }
