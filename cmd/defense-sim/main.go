@@ -106,6 +106,9 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer) error {
 	if len(args) > 0 && args[0] == "life" {
 		return runLife(args[1:], stdout, stderr)
 	}
+	if len(args) > 0 && args[0] == "console" {
+		return runConsole(args[1:], stdin, stdout)
+	}
 	flags := flag.NewFlagSet("defense-sim", flag.ContinueOnError)
 	flags.SetOutput(stderr)
 	input := flags.String("input", "", "synthetic JSON event array file, or - for stdin")
@@ -113,6 +116,7 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer) error {
 	threshold := flags.Int("threshold", 3, "minimum failed logins")
 	period := flags.Duration("window", window, "lookback window")
 	audit := flags.Bool("audit", false, "emit only audit entries as JSON Lines")
+	profile := flags.Bool("profile", false, "emit per-host synthetic environment profiles")
 	if err := flags.Parse(args); err != nil {
 		return err
 	}
@@ -122,6 +126,9 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer) error {
 	d := decision(*review)
 	if d != "" && d != approve && d != reject {
 		return fmt.Errorf("review must be approved or rejected")
+	}
+	if *profile && (*audit || d != "") {
+		return fmt.Errorf("profile output cannot be combined with review or audit")
 	}
 	if *audit && d == "" {
 		return fmt.Errorf("audit export requires a review decision")
@@ -147,6 +154,10 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer) error {
 
 	alerts := detectWith(events, *threshold, *period)
 	encoder := json.NewEncoder(stdout)
+	if *profile {
+		encoder.SetIndent("", "  ")
+		return encoder.Encode(buildProfiles(events, alerts))
+	}
 	if d == "" {
 		encoder.SetIndent("", "  ")
 		return encoder.Encode(alerts)
@@ -159,6 +170,11 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer) error {
 		encoder.SetIndent("", "  ")
 		return encoder.Encode(cases)
 	}
+	return writeAudit(stdout, cases)
+}
+
+func writeAudit(out io.Writer, cases []responseCase) error {
+	encoder := json.NewEncoder(out)
 	for i, c := range cases {
 		for _, entry := range c.Audit {
 			record := struct {

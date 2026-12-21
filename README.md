@@ -45,6 +45,29 @@ go run ./cmd/defense-sim -input events.json -threshold 2 -window 2m
 ]
 ```
 
+### 合成主机画像
+
+`-profile` 汇总每台合成主机在输入记录中的登录失败、权限变更和关联告警。命中过检测规则的主机标为 `high`，只有权限变更的标为 `review`，其余标为 `routine`。优先级用于排序演练审查工作。
+
+```powershell
+go run ./cmd/defense-sim -profile
+go run ./cmd/defense-sim -input events.json -threshold 2 -window 2m -profile
+```
+
+### 本地防御控制台
+
+运行 `go run ./cmd/defense-sim console` 打开终端中的交互控制台。默认回放内置样例，也可以用 `-input events.json` 导入合成事件，并用 `-threshold` 和 `-window` 调整规则。案件状态保留到本次会话结束。
+
+```text
+profiles
+cases
+review 1 approved
+export audit.jsonl
+quit
+```
+
+`profiles` 显示画像，`cases` 列出案件编号和状态。用 `review 1 rejected` 模拟拒绝审批。`export` 将本次会话的案件审计写入新的 JSON Lines 文件。
+
 ### 离线蜘蛛
 
 `spider` 在同一张合成拓扑上运行基线和审批场景。轮次从 1 开始，获批的隔离在指定轮次推进之前生效。已触达的节点仍计入累计触达数。
@@ -73,6 +96,16 @@ go run ./cmd/defense-sim spider -topology topology.json -rounds 1,2 -review appr
 `life` 模拟一个个体在苔藓、地衣和蕨类三处觅食。个体记住各处的访问次数和食物估计，按经历更新偏好，同时保留探索机会。觅食消耗能量，食物补充能量，能量耗尽或达到设定轮数时结束。记忆保留在单次运行内。
 
 `-shift` 指定食物丰富区域首次改变的轮次。默认第 21 轮从苔藓切换到蕨类。使用默认种子时，第 20 轮个体根据记忆选择苔藓，第 30 轮已根据后续经历选择蕨类。每行 JSON 记录该轮选择、收获、能量和个体记忆。相同参数和种子可复现相同轨迹。
+
+### 联动演练
+
+在人工生命演练中加入 `-isolate-at`，个体的觅食范围就会随离线蜘蛛的模拟隔离结果改变。内置拓扑将苔藓、地衣、蕨类分别放在起点、工作站节点和网关下游节点。批准隔离网关后，蕨类仍存在，但个体无法抵达，已有觅食记忆会保留。
+
+```powershell
+go run ./cmd/defense-sim life -ticks 40 -shift 21 -seed 7 -isolate-at 30
+```
+
+输出中的 `accessible_patches` 列出当轮可达区域。去掉 `-isolate-at 30` 可用同一种子重跑无隔离对照。
 
 ## 验证
 

@@ -55,3 +55,34 @@ func TestLifeTracksMemoryAndEnergy(t *testing.T) {
 		t.Fatalf("unexpected state after the food supply changed: %+v", c)
 	}
 }
+
+func TestLifeTopologyIsolation(t *testing.T) {
+	var out bytes.Buffer
+	if err := run([]string{"life", "-ticks", "45", "-isolate-at", "30", "-seed", "7"}, nil, &out, io.Discard); err != nil {
+		t.Fatal(err)
+	}
+	decoder := json.NewDecoder(&out)
+	last := lifeStep{}
+	for {
+		var step lifeStep
+		err := decoder.Decode(&step)
+		if err == io.EOF {
+			break
+		}
+		if err != nil {
+			t.Fatal(err)
+		}
+		if step.Tick == 29 && (len(step.Accessible) != 3 || step.State.Memory[2].Visits == 0) {
+			t.Fatalf("expected three accessible patches and prior fern experience: %+v", step)
+		}
+		if step.Tick >= 30 {
+			if len(step.Accessible) != 2 || step.ChosenPatch == "fern" || step.State.Memory[2] != last.State.Memory[2] {
+				t.Fatalf("isolation did not preserve memory while fencing off fern: %+v", step)
+			}
+		}
+		last = step
+	}
+	if last.Tick != 41 || last.State.Energy != 0 {
+		t.Fatalf("expected energy exhaustion at tick 41: %+v", last)
+	}
+}
