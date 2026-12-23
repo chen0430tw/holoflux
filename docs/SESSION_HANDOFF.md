@@ -1,11 +1,38 @@
 # HoloFlux Session Handoff
 
-> 2026-04-12 会话总结，交接给下一个 Agent
-> 本次会话从 ObMaster bug 修复开始，最终产出了 HoloFlux 完整设计 + 骨架
+> 2026-04-12 会话总结（Session 1 + Session 2），交接给下一个 Agent
 
 ---
 
-## 本次会话完成的事
+## Session 2 完成的事（2026-04-12 续）
+
+### Metasploit + Zenmap 分析 → 白皮书 v0.3
+1. **§1.3 参考框架分析** — Metasploit 7 类模块(4,953个)、Mixin 组合、Datastore 选项、Session 管理、Stager/Stage、NSE 多标签、三阶段执行、Zenmap Scan Profile、RadialNet 解耦
+2. **对比表** — 加入 Metasploit 列（6 框架横向对比）
+3. **§13 技术栈重写** — 加入语言选型分析（Go vs Zig vs Rust vs C）、零开销抽象解释、Go 交叉编译原理
+
+### 文件结构改造（调研落地）
+4. **server/** — `session.go`(181行) + `handler.go`(203行) + `server.go`(99行)
+   - BeaconSession + SessionManager + 事件系统（Metasploit 启发）
+   - POST /api/beacon 接收心跳返回任务
+   - REST API: GET /api/sessions, POST /api/sessions/{id}/task, GET /api/sessions/{id}/tasks
+5. **cmd/server/main.go** — teamserver 入口，自动生成 PSK
+6. **transport/http/http.go** — HTTP Transport（UA 轮换、TLS、stealth=4）
+7. **plugins/recon/** — 3 个基础插件
+   - `processes.go` — 进程枚举（wmic/ps，FILTER 选项）
+   - `network.go` — 连接/端口/ARP/路由（ss/netstat，SECTION/RESOLVE 选项）
+   - `files.go` — 敏感文件搜索（30+ 模式，ROOT/PATTERNS/MAX_DEPTH 选项）
+8. **configs/profiles/stealth_recon.yaml** — 低风险侦察预设（Zenmap 启发）
+9. **core/plugin.go 更新** — Option struct、Tags()、Options()、ValidateOptions()、FindByTag()
+10. **cmd/implant/main.go** — 启用 recon + http transport import
+
+### 编译验证
+- `GOOS=windows go build ./...` ✅
+- `GOOS=linux go build ./...` ✅
+
+---
+
+## Session 1 完成的事（原始记录）
 
 ### ObMaster (D:\ObMaster)
 1. **CmCallback --kill 修复** — 链表模式用 LIST_ENTRY unlink 替代写零 Flink（修前蓝屏 0x3B）
@@ -65,34 +92,27 @@
 **正确方向**：nuke-driver 应在清理回调后加入 PnP remove 步骤（`/pnp-remove` 已实现并验证）
 **下个会话操作**：读 `D:\ObMaster\docs\lwclient64_analysis.md` + `D:\ObMaster\docs\FIELD_GUIDE.md` 的 nuke-driver 章节
 
-### 下一步（Phase 1）
-- [ ] **修 ObMaster nuke-driver**（加 PnP remove 步骤）— 最高优先级
+### 下一步（Phase 1 剩余）
+- [ ] **修 ObMaster nuke-driver**（加 PnP remove 步骤）
 - [x] 创建 GitHub 仓库并推送
-- [ ] 实现 HTTP transport（第一个通信协议）
-- [ ] 实现 server 控制端（接收心跳 + 下发任务）
-- [ ] 实现 3 个基础插件（processes + network + files）
+- [x] 分析 Metasploit + Zenmap → 白皮书 v0.3
+- [x] 实现 HTTP transport
+- [x] 实现 server 控制端（session + REST API + beacon handler）
+- [x] 实现 3 个基础插件（processes + network + files）
+- [x] Windows + Linux 双平台编译验证
 - [ ] 实现 ObMaster bridge
-- [ ] Windows + Linux 双平台编译验证
 - [ ] 单元测试
-
-### 优先事项：参考 Metasploit + Nmap/Zenmap
-**下个会话第一件事**：分析这两个框架然后更新白皮书。
-
-| 项目 | 路径 | 参考重点 |
-|------|------|---------|
-| Metasploit | `C:\Users\asus\metasploit-framework` | 模块分类体系（exploit/auxiliary/post/payload）、插件加载机制、session 管理、multi-handler 架构 |
-| Nmap/Zenmap | `C:\cygwin64\opt\nmap-7.97-cygport\zenmap` | 扫描引擎架构、NSE 脚本系统、GUI 与引擎解耦、结果可视化 |
-
-HoloFlux 的 10 类插件分类可能需要参考 Metasploit 调整（它们用了几十年验证过的分类）。Zenmap 的 GUI 架构可以参考做 HoloFlux Web UI。
+- [ ] 更多插件（privesc/persist/lateral/creds/evasion/kernel/exfil/frenzy）
 
 ### 敏捷开发建议
-参考 ppm-engine 的做法：一个会话里从 4 格式做到 15 格式。
-1. 先写骨架 ✅（已完成）
-2. **分析 Metasploit + Zenmap 优化设计**（下个会话优先）
-3. 开 6-8 个并行 Agent 各写一组插件
-4. 整合到主分支
-5. 按 CLAUDE.md 16 项自检清单验证
-6. 循环迭代
+1. 先写骨架 ✅
+2. 分析 Metasploit + Zenmap ✅
+3. 创建 GitHub 仓库 ✅
+4. HTTP transport + server + 3 基础插件 ✅
+5. **ObMaster bridge**（下一步）
+6. **开 6-8 个并行 Agent 各写一组插件**
+7. 整合 + CLAUDE.md 16 项自检
+8. 循环迭代
 
 ---
 

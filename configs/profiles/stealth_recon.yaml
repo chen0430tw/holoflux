@@ -1,0 +1,24 @@
+# HoloFlux Attack Profile: Stealth Recon
+# Inspired by Zenmap scan profiles — operator selects a profile, framework fills in the details.
+#
+# Usage: holoflux-server --profile stealth_recon --target <session_id>
+
+name: stealth_recon
+description: Low-risk information gathering only. No writes, no privilege escalation.
+max_risk: 1
+time_window: "*"   # any time
+
+steps:
+  - plugin: processes
+    args: {}
+
+  - plugin: network
+    args:
+      SECTION: all
+      RESOLVE: "false"
+
+  - plugin: files
+    args:
+      PATTERNS: "default"
+      MAX_DEPTH: "3"
+      MAX_FILES: "200"

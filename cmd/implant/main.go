@@ -6,21 +6,22 @@ import (
 	"os"
 	"time"
 
-	// ── Import plugins here to include them in the build ──
-	// Uncomment the plugins you need:
-	//
-	// _ "holoflux/plugins/recon"
-	// _ "holoflux/plugins/privesc"
-	// _ "holoflux/plugins/persist"
-	// _ "holoflux/plugins/lateral"
-	// _ "holoflux/plugins/creds"
-	// _ "holoflux/plugins/evasion"
-	// _ "holoflux/plugins/kernel"
-	// _ "holoflux/plugins/exfil"
-	// _ "holoflux/plugins/frenzy"
-	//
+	// ── Import plugins to include in build ──
+	_ "holoflux/plugins/recon"
+	_ "holoflux/plugins/privesc"
+	_ "holoflux/plugins/persist"
+	_ "holoflux/plugins/lateral"
+	_ "holoflux/plugins/creds"
+	_ "holoflux/plugins/evasion"
+	// _ "holoflux/plugins/kernel"   // Phase 3
+	_ "holoflux/plugins/exfil"
+	// _ "holoflux/plugins/frenzy"   // Phase 3
+
 	// ── Import transports ──
-	// _ "holoflux/transport"
+	_ "holoflux/transport/http"
+
+	// ── Import bridges ──
+	_ "holoflux/bridge"
 )
 
 // Build-time variables (injected by -ldflags)
